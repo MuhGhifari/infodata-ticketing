@@ -1,6 +1,6 @@
 # Handoff note (for the next AI/developer)
 
-**Date:** 2026-11-05 · **Repo:** `MuhGhifari/infodata-ticketing` · **Work branch:** `laravel` · **App folder:** `laravel/`
+**Date:** 2026-12-06 · **Repo:** `MuhGhifari/infodata-ticketing` · **Work branch:** `laravel` · **App folder:** `laravel/`
 
 ## Project in one paragraph
 
@@ -26,20 +26,21 @@ Internal engineer-case ticketing app for **PT. Info Solusindo Data Utama** (Jaka
 
 The plan adds a step 0 (enums, migrations, models, factories, seeders) before step 1, and writes tests alongside each step. **Latest instruction:** "do the templating and basic routing first so I can click things", meaning step 0 + step 1 + routes + a simple working login. Pages read real seeded data. Save actions (status change, field edits, notes, steps, create form, admin forms) can show "Belum tersedia" until step 4.
 
-## Current state
+## Current state (2026-12-06)
 
-- `laravel/docs/` plan is committed and pushed. **No application code has been written yet.**
-- Nothing in `laravel/` was modified (lock files untouched).
+- Steps 0–5 are built: schema, models, seeders, login and forced password change, dashboard, team boards with drag and drop, list with filters and CSV export, ticket detail (page and drawer), create form (page and modal), every admin tab (SLA and holidays, statuses per team, step templates, ticket code format, teams, users).
+- The ticket code format is admin-configurable (Admin → Kode tiket). Counters are kept per scope key, see `00-foundation.md`.
+- `php artisan test --compact`: 123 tests pass. They ran on a PHP 8.3 scratch copy (Pest 4, Symfony 7.4) because this container has no PHP 8.4, so re-run them once on PHP 8.4 with the committed lock file.
+- `tests/Feature/ExampleTest.php` was edited (not removed): `/` now redirects guests to the login page.
+- Pages were checked in Chromium at 1440 px and 390 px, including the drawer, the create modal, drag and drop with the status dialog, and the ticket code live preview.
 
-## Blocker: PHP 8.4 is required
+## PHP 8.4
 
-The project's `composer.lock` needs **PHP ≥ 8.4** (Pest 5, PHPUnit and Symfony 8 use 8.4 syntax). The previous cloud container only had PHP 8.3.6. Installing 8.4 via `ppa:ondrej/php` or a downloaded static binary was blocked by session permissions. Running on 8.3 with `--ignore-platform-req=php` fails with a parse error in PHPUnit. **Do not downgrade dependencies without the user's approval.**
-
-The fix suggested to the user: add this to the cloud environment setup script.
+The committed `composer.lock` needs **PHP ≥ 8.4**. If the container has only 8.3, add this to the cloud environment setup script:
 ```bash
 add-apt-repository -y ppa:ondrej/php && apt-get update && apt-get install -y php8.4-cli php8.4-sqlite3 php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-intl php8.4-bcmath && update-alternatives --set php /usr/bin/php8.4
 ```
-Then, in `laravel/`: `composer install`, `npm install`, create `.env` (see below), `php artisan key:generate`, `php artisan migrate --seed`, `npm run build`.
+Then, in `laravel/`: `composer install`, `npm install`, `cp .env.example .env`, `php artisan key:generate`, `php artisan migrate --seed`, `npm run build` (or `composer run dev`). **Do not downgrade dependencies without the user's approval.**
 
 ## Decisions (recommended in docs/README.md; the user didn't object, use these defaults)
 
@@ -71,10 +72,6 @@ Then, in `laravel/`: `composer install`, `npm install`, create `.env` (see below
 
 ## Suggested next steps
 
-1. Get PHP 8.4 working (see Blocker), then `composer install && npm install`.
-2. Fix D7 (`.env.example`).
-3. Step 0 from `00-foundation.md`: enums, migrations, models, factories, seeders (`DemoSeeder` ports the mockup's 6 teams, their status flows, 15 users and ~40 tickets).
-4. Simple login/logout (`03-authentication.md` §3.1) so pages can sit behind `auth`.
-5. Step 1 from `01-blade-views.md`: layouts, components and pages; GET routes from `02-routes.md`.
-6. Smoke tests: each page returns 200 for a logged-in user and redirects guests.
-7. Commit, push, and tell the user how to run it (`composer run dev`).
+1. Run the test suite on PHP 8.4 and fix anything version-specific.
+2. Deployment: MySQL connection, `APP_ENV=production`, a real `ADMIN_PASSWORD`, queue/cache drivers.
+3. Later options from PLAN.md §12: notifications for assignment and SLA warnings, attachments, monthly SLA reports.

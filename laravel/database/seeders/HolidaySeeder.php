@@ -20,7 +20,9 @@ class HolidaySeeder extends Seeder
         ];
 
         foreach ($holidays as $date => $name) {
-            Holiday::query()->firstOrCreate(['date' => $date], ['name' => $name]);
+            if (! Holiday::query()->whereDate('date', $date)->exists()) {
+                Holiday::query()->create(['date' => $date, 'name' => $name]);
+            }
         }
     }
 }

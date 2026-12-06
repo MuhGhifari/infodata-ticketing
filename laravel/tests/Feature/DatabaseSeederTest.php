@@ -9,8 +9,9 @@ use App\Models\TicketCodeSetting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
-uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('seeds the production data and the default admin', function () {
     $this->seed(DatabaseSeeder::class);

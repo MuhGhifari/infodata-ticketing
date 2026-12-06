@@ -8,10 +8,11 @@ use App\Models\Ticket;
 use App\Models\TicketCodeSetting;
 use App\Models\User;
 use App\Support\TicketCode\TicketCodeFormat;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
-uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->generate = app(GenerateTicketNumber::class);

@@ -47,7 +47,7 @@ A user belongs to one or more teams. Permissions are enforced on the server; the
 
 | Field | Values / rules |
 |---|---|
-| **Nomor** (ticket number) | Auto-generated, prefixed by type: `INC-000123`, `SR-…`, `CHG-…`, `PRB-…` |
+| **Nomor** (ticket number) | Auto-generated from an **Admin-configurable format** (see *Ticket code format* below). Default: `{JENIS}-{NO}` with 6 digits → `INC-000123`, `SR-…`, `CHG-…`, `PRB-…`. Never changes after creation |
 | **Judul** (title) | Required |
 | **Jenis** (type) | `Insiden` (Incident) · `Permintaan Layanan` (Service Request) · `Perubahan` (Change) · `Masalah Berulang` (Problem) |
 | **Tim** (team) | Required; the team responsible |
@@ -102,6 +102,23 @@ Rules:
 - SLA states shown everywhere: **Aman** (on track), **Hampir lewat** (≥ 75% of the time used), **Lewat SLA** (breached).
 - SLA rules are stored in a table, not hard-coded, so the client can tune them without code changes.
 
+### Ticket code format (admin-defined)
+
+Admin sets the ticket number format under **Admin → Kode tiket**, with a live preview. The format is a pattern built from these parts:
+
+| Part | Meaning | Example |
+|---|---|---|
+| `{JENIS}` | Code of the ticket type (editable per type) | `INC`, `SR`, `CHG`, `PRB` |
+| `{TIM}` | Code of the team the ticket was created in | `NET` |
+| `{YYYY}` / `{YY}` | Year the ticket was created | `2026` / `26` |
+| `{MM}` / `{DD}` | Month / day the ticket was created | `12` / `06` |
+| `{NO}` | Running number, zero-padded to the chosen digit count (1–10). **Required, exactly once** | `000123` |
+
+- Default `{JENIS}-{NO}`, 6 digits → `INC-000123`. Other examples: `{JENIS}-{YYYY}-{NO}` → `INC-2026-0001`; `{TIM}-{JENIS}{YY}{MM}-{NO}` → `NET-INC2612-001`.
+- `{NO}` counts **separately for each combination of the other parts**, so a pattern with `{YYYY}` restarts at 1 every year, and one with `{TIM}` numbers each team separately. No separate "reset" setting is needed.
+- Only letters, digits and the separators `-` `_` `.` are allowed around the parts (numbers appear in URLs, so no `/` or spaces). Type codes are A–Z/0–9, up to 10 characters, and must be different from each other.
+- A changed format applies to **new tickets only**. Existing numbers never change, because people paste them in chat and they are used in URLs. Moving a ticket to another team does not change its number either.
+
 ---
 
 ## 4. Screens
@@ -119,7 +136,7 @@ All UI text is in **Bahasa Indonesia**. Branding comes from the client logo (`as
 4. **Daftar tiket** (ticket list): a sortable table with the same filters and search, plus CSV export.
 5. **Buat tiket** (new ticket form).
 6. **Detail tiket**: fields, SLA bar, and a timeline of work notes and changes, with a box to add a work note.
-7. **Admin**: users and roles, teams and members, SLA policy, default work-step templates per ticket type.
+7. **Admin**: users and roles, teams and members, SLA policy, default work-step templates per ticket type, ticket code format.
 
 **Progress vs SLA:** cards, the list and the ticket detail show two separate bars. The SLA bar (red/amber/green) shows *time used*; the progress bar (neutral) shows *work done* from the checklist.
 
@@ -166,7 +183,9 @@ holidays (for business-day SLA)
 - **ticket_events** — id, ticket_id, actor_id, kind (`created` | `note` | `step_done` | `step_undone` | `step_added` | `step_removed` | `step_renamed` | `status_changed` | `assigned` | `priority_changed` | `team_changed` | `field_changed`), body (for notes/reasons), payload jsonb (`{from, to}`), created_at
 - **sla_policies** — priority, resolution_minutes, business_hours_only (bool)
 - **holidays** — date, name (Indonesian public holidays and cuti bersama)
-- **ticket_counters** — type, next_number (incremented inside a transaction so numbers never repeat)
+- **ticket_code_settings** — single row: pattern (default `{JENIS}-{NO}`), digits (default 6), type_prefixes jsonb (`{"INC":"INC","SR":"SR",…}`), updated_by, updated_at
+- **ticket_counters** — scope_key (unique; the rendered code with `{NO}` left in, e.g. `INC-2026-{NO}`), next_number (row locked with `SELECT … FOR UPDATE` inside the ticket-creation transaction so numbers never repeat)
+- `tickets.number` has a **unique index** as a last line of defence
 
 Key indexes: `(status_id, team_id)`, `(assignee_id, status_id)`, `(sla_due_at) WHERE resolved_at IS NULL`, plus a GIN index on `search_vector`.
 
@@ -193,6 +212,7 @@ GET    /dashboard/workload?…                # per team / per engineer
 GET|POST|PATCH  /admin/users, /admin/teams, /admin/teams/:id/members
 GET|PUT         /admin/teams/:id/statuses # team's whole ordered list; body may include { moves: {deletedId: targetId} }
 GET|PUT         /admin/sla-policies
+GET|PUT         /admin/ticket-code     # { pattern, digits, typePrefixes }; GET also returns a preview of the next codes
 GET|POST|DELETE /admin/holidays
 ```
 
@@ -222,7 +242,7 @@ GET|POST|DELETE /admin/holidays
 |---|---|---|
 | **M0** | Scaffold | Monorepo, Docker Compose with Postgres, Prisma schema, lint + CI, Info Data theme and layout |
 | **M1** | Auth & admin | Login page, sessions, roles, default Admin (Muamar Azzriel Fattah) with forced password change, user and team management, seed data |
-| **M2** | Tickets core | Create, list, detail and edit tickets; numbering; work notes; history timeline |
+| **M2** | Tickets core | Create, list, detail and edit tickets; numbering with the admin-configurable code format; work notes; history timeline |
 | **M3** | Status & SLA | Status flow with reasons; SLA calculation (business hours, holidays, pause in Menunggu-category statuses); admin-defined statuses with categories with full unit tests; SLA badges |
 | **M4** | Board | Kanban with one column per admin-defined status, drag-to-change-status, team and "my tickets" filters |
 | **M5** | Dashboard | KPI tiles, workload charts, at-risk list, filters, search, CSV export |

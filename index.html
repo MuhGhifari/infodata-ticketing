@@ -395,6 +395,13 @@ select.input{appearance:none;padding-right:30px;cursor:pointer;background-image:
 .cats .c{padding:12px 14px}
 .cats .c b{display:block;font-size:13px}
 .cats .c span{font-size:12px;color:var(--muted)}
+.code-f{display:flex;flex-direction:column;gap:14px}
+.code-f .tok{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}
+.code-f .tok code,.cd-tbl code,.rules code,.code-f .hint code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.code-f .pfx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-weight:500}
+.code-f .pfx label{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.cd-tbl{min-width:0}.cd-tbl td{padding:8px 0}.cd-tbl code{font-size:13.5px;font-weight:600}
 .errbox{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
 @media (max-width:900px){.cats{grid-template-columns:1fr 1fr}}
 
@@ -699,8 +706,20 @@ const RESOLUTIONS=['Konfigurasi diperbaiki dan sudah diverifikasi bersama user.'
 
 /* ---------- generate tickets ---------- */
 const COUNTER={INC:1180,SR:2410,CHG:312,PRB:41};
+/* Ticket code format (Admin → Kode tiket). {NO} is numbered separately for every
+   combination of the other parts, so adding {YYYY} restarts numbering each year. */
+let CODE={pattern:'{JENIS}-{NO}',digits:6,prefix:{INC:'INC',SR:'SR',CHG:'CHG',PRB:'PRB'}};
+const CODE_TOKENS=[['JENIS','Kode jenis tiket'],['TIM','Kode tim'],['YYYY','Tahun (2026)'],['YY','Tahun 2 digit (26)'],['MM','Bulan (01–12)'],['DD','Tanggal (01–31)'],['NO','Nomor urut (wajib)']];
+const SEQ={};
+function codeKey(cfg,type,team,at){const d=new Date(at),p=n=>String(n).padStart(2,'0');
+  return cfg.pattern.replace(/\{(JENIS|TIM|YYYY|YY|MM|DD)\}/g,(m,k)=>k==='JENIS'?cfg.prefix[type]:k==='TIM'?team:k==='YYYY'?String(d.getFullYear()):k==='YY'?String(d.getFullYear()).slice(-2):k==='MM'?p(d.getMonth()+1):p(d.getDate()))}
+const fmtCode=(cfg,type,team,at,n)=>codeKey(cfg,type,team,at).replace('{NO}',()=>String(n).padStart(cfg.digits,'0'));
+function nextCode(type,team,at,cfg=CODE,take=true){const key=codeKey(cfg,type,team,at);let n=SEQ[key]||0,c;
+  do c=fmtCode(cfg,type,team,at,++n);while(TK.some(t=>t.num===c));
+  if(take)SEQ[key]=n;return c}
+Object.entries(COUNTER).forEach(([k,v])=>SEQ[codeKey(CODE,k,'',0)]=v);
 const NOW0=Date.now();
-let TK=SEED.map(([type,title,team],i)=>{
+let TK=[];TK=SEED.map(([type,title,team],i)=>{
   const sc=wpick({open:22,active:38,paused:14,done:26}), status=pick(flow(team).filter(x=>x.cat===sc)).id;
   const S0=firstCat(team,'open'),S1=firstCat(team,'active');
   const prio=type==='INC'?wpick({P1:30,P2:40,P3:25,P4:5}):type==='CHG'?wpick({P2:30,P3:50,P4:20}):wpick({P2:15,P3:55,P4:30});
@@ -728,7 +747,7 @@ let TK=SEED.map(([type,title,team],i)=>{
   t.events.sort((a,b)=>a.at-b.at);t.updated=t.events[t.events.length-1].at;
   return t;
 });
-TK.sort((a,b)=>a.created-b.created).forEach(t=>{t.num=`${t.type}-${String(++COUNTER[t.type]).padStart(6,'0')}`});
+TK.sort((a,b)=>a.created-b.created).forEach(t=>{t.num=nextCode(t.type,t.team,t.created)});
 TK.reverse();
 const byId=id=>TK.find(t=>t.id===id);
 
@@ -1150,7 +1169,7 @@ function fillAssignee(){const f=$('#cf');$('#cf-team .pv').innerHTML=teamVal(f.t
 function updPrev(){const f=$('#cf'),p=f.prio.value;$('#thint').textContent=`${TYPES[f.type.value].hint} · ${STEPS[f.type.value].length} langkah pengerjaan dibuat otomatis.`;
   $('#slaprev').innerHTML=`${icon('clock',18)}<div>Batas SLA otomatis: <b>${fmtL(Date.now()+hrs(p)*H)} WIB</b><div class="small muted">Prioritas ${PRIO[p].label} · target penyelesaian ${slaTarget(p)}</div></div>`}
 function submitCreate(e){e.preventDefault();const f=e.target,now=Date.now(),type=f.type.value;
-  const t={id:'n'+now,num:`${type}-${String(++COUNTER[type]).padStart(6,'0')}`,type,title:f.title.value.trim(),team:f.team.value,prio:f.prio.value,status:DEFAULT_ST(f.team.value),assignee:f.assignee.value||null,reporter:ME,desc:f.desc.value.trim(),created:now,updated:now,pausedMs:0,pausedAt:null,resolved:null,resolution:null,steps:STEPS[type].map((text,j)=>({id:'s'+now+'_'+j,text,done:false,by:null,at:null})),events:[{at:now,by:ME,kind:'created'}]};
+  const t={id:'n'+now,num:nextCode(type,f.team.value,now),type,title:f.title.value.trim(),team:f.team.value,prio:f.prio.value,status:DEFAULT_ST(f.team.value),assignee:f.assignee.value||null,reporter:ME,desc:f.desc.value.trim(),created:now,updated:now,pausedMs:0,pausedAt:null,resolved:null,resolution:null,steps:STEPS[type].map((text,j)=>({id:'s'+now+'_'+j,text,done:false,by:null,at:null})),events:[{at:now,by:ME,kind:'created'}]};
   if(t.assignee)t.events.push({at:now,by:ME,kind:'assigned',to:t.assignee});
   TK.unshift(t);closeModal();render();openDetail(t.id);toast(`Tiket ${t.num} dibuat`)}
 
@@ -1177,6 +1196,26 @@ function renderAdmin(){
         <div class="hol"><span>Jumat, 1 Jan 2027</span><span class="muted">Tahun Baru Masehi</span></div>
         <p class="hint" style="margin-top:8px">Contoh data. Daftar lengkap mengikuti SKB libur nasional dan cuti bersama.</p></div></div>
     </div></div>`;
+  else if(ADM==='kode'){const C=cdraft();
+    body=`<div class="g2b">
+    <div class="card"><div class="card-h"><div><h3>Format kode tiket</h3><div class="sub">Dipakai untuk tiket baru. Nomor tiket yang sudah ada tidak berubah.</div></div></div>
+      <div class="card-b code-f">
+        ${CERR?`<div class="errbox">${esc(CERR)}</div>`:''}
+        <label class="fl">Pola kode<input class="input mono" id="cd-pat" value="${esc(C.pattern)}" oninput="cdraft().pattern=this.value;codePrev()" spellcheck="false" autocomplete="off"></label>
+        <div class="tok">${CODE_TOKENS.map(([k,l])=>`<button type="button" class="chip sm" onclick="insTok('${k}')" title="${l}"><code>{${k}}</code></button>`).join('')}</div>
+        <p class="hint"><span>Klik bagian di atas untuk menyisipkannya. Pemisah yang boleh dipakai: <code>-</code> <code>_</code> <code>.</code></span></p>
+        <label class="fl" style="max-width:220px">Jumlah digit nomor urut<input class="input" type="number" min="1" max="10" id="cd-dig" value="${C.digits}" oninput="cdraft().digits=+this.value;codePrev()"></label>
+        <div class="fl">Kode per jenis tiket<div class="pfx">${Object.entries(TYPES).map(([k,v])=>`<label><span class="badge ty-${k}">${v.label}</span><input class="input mono" maxlength="10" value="${esc(C.prefix[k])}" oninput="cdraft().prefix['${k}']=this.value.toUpperCase();codePrev()" aria-label="Kode ${v.label}"></label>`).join('')}</div></div>
+      </div>
+      <div class="m-f" style="border-radius:0 0 10px 10px"><button class="btn" onclick="cancelCode()">Batal</button><button class="btn primary" onclick="saveCode()">Simpan format</button></div></div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card"><div class="card-h"><div><h3>Pratinjau</h3><div class="sub">Kode tiket berikutnya jika dibuat hari ini</div></div></div><div class="card-b" id="cd-prev"></div></div>
+      <div class="card"><div class="card-h"><h3>Cara kerja nomor urut</h3></div><div class="card-b rules small">
+        <div><b>{NO}</b> dihitung terpisah untuk setiap kombinasi bagian lain kode. Contoh: dengan <code>{JENIS}-{YYYY}-{NO}</code>, nomor Insiden dan Permintaan berjalan sendiri-sendiri dan mulai lagi dari 1 setiap tahun.</div>
+        <div>Tanggal diambil dari waktu tiket dibuat, dan <b>{TIM}</b> dari tim awal tiket. Kode tidak berubah jika tiket dipindah tim.</div>
+        <div>Kode tiket dipakai di URL, jadi tanda <code>/</code> dan spasi tidak diperbolehkan.</div>
+      </div></div>
+    </div></div>`}
   else if(ADM==='tim')body=`<div class="teams">${TEAMS.map(tm=>{const m=members(tm.id),a=TK.filter(t=>t.team===tm.id&&!isDone(t));const lead=m.find(u=>u.role==='Lead Tim');return `<div class="card team-c"><div class="code">${tm.id}</div><h3>${esc(tm.name)}</h3><div class="small muted" style="margin-top:4px">Lead: ${lead?esc(lead.name):'—'}</div><div class="avs">${m.map(u=>av(u.id,30)).join('')}</div><div class="ft"><span><b>${m.length}</b> anggota</span><span><b>${a.length}</b> tiket aktif</span><button class="btn ghost sm" onclick="toast('Form edit tim belum tersedia')">Kelola</button></div></div>`}).join('')}
     <button class="card team-c" style="border-style:dashed;display:grid;place-items:center;color:var(--muted);cursor:pointer;min-height:170px;font-weight:600" onclick="toast('Form tambah tim belum tersedia')">${icon('plus',20)}<span>Tambah tim</span></button></div>`;
   else if(ADM==='status'){const D=sdraft(),cnt=id=>TK.filter(t=>t.status===id).length,def=(D.find(x=>x.cat==='open')||{}).id;
@@ -1199,10 +1238,26 @@ function renderAdmin(){
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="render()">Batal</button><button class="btn primary" onclick="saveTpl()">Simpan template</button></div>`;
   else body=`<div class="card tablewrap"><table class="tbl" style="min-width:720px"><thead><tr><th>Nama</th><th>Username</th><th>Email</th><th>Peran</th><th>Tim</th><th>Tiket aktif</th><th>Status</th></tr></thead><tbody>
     ${USERS.map(u=>`<tr onclick="toast('Form edit pengguna belum tersedia')"><td>${who(u.id,28)}</td><td><code style="font-size:12px">${u.username}</code></td><td class="muted">${u.email}</td><td><span class="badge ${u.role==='Admin'?'pr-P1':u.role==='Lead Tim'?'ty-CHG':'st'}">${u.role}</span></td><td>${u.team?esc(T(u.team).name):'—'}</td><td>${TK.filter(t=>t.assignee===u.id&&!isDone(t)).length}</td><td><span class="badge sla-ok">Aktif</span></td></tr>`).join('')}</tbody></table></div>`;
-  $('#view').innerHTML=`<div class="ph"><div><h1>Admin</h1><p>Pengaturan SLA, status, template langkah, tim, dan pengguna.</p></div>${ADM==='pengguna'?`<div class="acts"><button class="btn primary" onclick="toast('Form tambah pengguna belum tersedia')">${icon('plus',15)} Tambah pengguna</button></div>`:''}</div>
-    <div class="tabs">${tab('sla','Kebijakan SLA')}${tab('status','Status & alur')}${tab('langkah','Template langkah')}${tab('tim','Tim')}${tab('pengguna','Pengguna')}</div>${body}`;
+  $('#view').innerHTML=`<div class="ph"><div><h1>Admin</h1><p>Pengaturan SLA, status, template langkah, kode tiket, tim, dan pengguna.</p></div>${ADM==='pengguna'?`<div class="acts"><button class="btn primary" onclick="toast('Form tambah pengguna belum tersedia')">${icon('plus',15)} Tambah pengguna</button></div>`:''}</div>
+    <div class="tabs">${tab('sla','Kebijakan SLA')}${tab('status','Status & alur')}${tab('langkah','Template langkah')}${tab('kode','Kode tiket')}${tab('tim','Tim')}${tab('pengguna','Pengguna')}</div>${body}`;
+  if(ADM==='kode')codePrev();
 }
 let SDRAFT=null,SMOVES={},SERR='';
+let CDRAFT=null,CERR='';
+function cdraft(){if(!CDRAFT)CDRAFT={...CODE,prefix:{...CODE.prefix}};return CDRAFT}
+function codeErr(C){const toks=C.pattern.match(/\{[^}]*\}/g)||[],bad=toks.find(t=>!CODE_TOKENS.some(([k])=>t==='{'+k+'}'));
+  const lit=C.pattern.replace(/\{[^}]*\}/g,''),pf=Object.entries(C.prefix);
+  return !C.pattern.trim()?'Pola kode tidak boleh kosong.':bad?`Bagian ${bad} tidak dikenal.`:(C.pattern.match(/\{NO\}/g)||[]).length!==1?'Pola harus berisi {NO} tepat satu kali.'
+    :/[^A-Za-z0-9._-]/.test(lit)?'Pola hanya boleh berisi huruf, angka, pemisah - _ . dan bagian dalam kurung kurawal.'
+    :!(C.digits>=1&&C.digits<=10)?'Jumlah digit harus antara 1 dan 10.'
+    :C.pattern.includes('{JENIS}')&&pf.some(([k,v])=>!/^[A-Z0-9]{1,10}$/.test(v))?'Kode jenis hanya boleh huruf A–Z dan angka, maksimal 10 karakter.'
+    :C.pattern.includes('{JENIS}')&&new Set(pf.map(([k,v])=>v)).size<pf.length?'Kode jenis tidak boleh sama.':''}
+function codePrev(){const C=cdraft(),el=$('#cd-prev');if(!el)return;const e=codeErr(C),now=Date.now(),team=U(ME).team||TEAMS[0].id;
+  el.innerHTML=e?`<p class="hint" style="color:var(--bad)">${icon('alert',13)} ${esc(e)}</p>`:`<table class="tbl cd-tbl"><tbody>${Object.entries(TYPES).map(([k,v])=>`<tr><td><span class="badge ty-${k}">${v.label}</span></td><td><code>${esc(nextCode(k,team,now,C,false))}</code></td></tr>`).join('')}</tbody></table>${C.pattern.includes('{TIM}')?`<p class="hint" style="margin-top:8px">Contoh memakai tim ${esc(T(team).name)} (${team}).</p>`:''}`}
+function insTok(k){const i=$('#cd-pat'),a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.value=i.value.slice(0,a)+'{'+k+'}'+i.value.slice(b);cdraft().pattern=i.value;i.focus();i.setSelectionRange(a+k.length+2,a+k.length+2);codePrev()}
+function cancelCode(){CDRAFT=null;CERR='';render()}
+function saveCode(){const C=cdraft();C.pattern=C.pattern.trim();CERR=codeErr(C);if(CERR){render();return}
+  CODE=C;CDRAFT=null;render();toast('Format kode tiket disimpan. Berlaku untuk tiket baru.')}
 function sdraft(){if(!SDRAFT||SDRAFT.team!==ADM_TEAM){SDRAFT={team:ADM_TEAM,list:flow(ADM_TEAM).map(x=>({...x}))};SMOVES={};SERR=''}return SDRAFT.list}
 function pickAdmTeam(id){if(SDRAFT&&SDRAFT.team!==id)SDRAFT=null;ADM_TEAM=id;SERR='';render()}
 function moveS(i,d){const D=sdraft();[D[i],D[i+d]]=[D[i+d],D[i]];render()}

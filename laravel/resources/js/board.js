@@ -1,4 +1,5 @@
 import { changeStatus } from './status-dialog';
+import { toast, toastAfterReload } from './toast';
 
 /** Drag a card to another column to change its status. */
 export function initBoard() {
@@ -53,7 +54,14 @@ export function initBoard() {
             targetCategory: col.dataset.category,
             targetLabel: col.dataset.label,
             openSteps: Number(card.dataset.openSteps ?? 0),
-            onDone: () => window.location.reload(),
+            onDone: (message) => {
+                toastAfterReload(message);
+                window.location.reload();
+            },
+            onFail: (message) => {
+                toast(message, 'error');
+                previous.insertBefore(card, next);
+            },
             onCancel: () => previous.insertBefore(card, next),
         });
     });

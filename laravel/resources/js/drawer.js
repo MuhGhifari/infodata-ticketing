@@ -1,7 +1,7 @@
 import { fetchHtml, submitForm } from './http';
 import { enhancePickers } from './picker';
 import { changeStatus } from './status-dialog';
-import { toast } from './toast';
+import { toast, toastAfterReload } from './toast';
 
 const root = () => document.getElementById('drawer-root');
 let state = null;
@@ -42,11 +42,17 @@ export function closeDrawer(fromPopState = false) {
     history.back();
 }
 
-async function refresh(detail, inDrawer) {
+/**
+ * Shows the latest ticket data. In the drawer the message is shown right away; on the full
+ * page it is kept until the page has reloaded, so it can still be read.
+ */
+async function refresh(inDrawer, message = null, kind = 'ok') {
     if (inDrawer) {
+        toast(message, kind);
         state.dirty = true;
         await openDrawer(state.url, false);
     } else {
+        toastAfterReload(message, kind);
         window.location.reload();
     }
 }
@@ -62,11 +68,9 @@ export function wire(detail, inDrawer) {
             e.preventDefault();
             const result = await submitForm(form);
             if (result.ok) {
-                toast(result.data.message);
-                await refresh(detail, inDrawer);
+                await refresh(inDrawer, result.data.message);
             } else {
-                toast(result.status === 403 ? 'Anda tidak punya akses untuk perubahan ini.' : (Object.values(result.data.errors ?? {})[0]?.[0] ?? 'Perubahan tidak bisa disimpan.'));
-                await refresh(detail, inDrawer);
+                await refresh(inDrawer, result.status === 403 ? 'Anda tidak punya akses untuk perubahan ini.' : (Object.values(result.data.errors ?? {})[0]?.[0] ?? 'Perubahan tidak bisa disimpan.'), 'error');
             }
         });
     });
@@ -83,8 +87,9 @@ export function wire(detail, inDrawer) {
             targetCategory: option.dataset.category,
             targetLabel: option.textContent.trim(),
             openSteps: detail.querySelectorAll('.step:not(.done)').length,
-            onDone: () => refresh(detail, inDrawer),
-            onCancel: () => refresh(detail, inDrawer),
+            onDone: (message) => refresh(inDrawer, message),
+            onFail: (message) => refresh(inDrawer, message, 'error'),
+            onCancel: () => refresh(inDrawer),
         });
     });
 

@@ -1,5 +1,4 @@
 import { submitForm } from './http';
-import { toast } from './toast';
 
 const COPY = {
     paused: { title: 'Pindahkan ke', label: 'Alasan menunggu', hint: 'SLA dijeda selama tiket berstatus ini.', quick: ['Menunggu konfirmasi dari user', 'Menunggu respons vendor', 'Menunggu jadwal maintenance window', 'Menunggu persetujuan atasan'] },
@@ -11,7 +10,10 @@ const COPY = {
  * Changes a ticket's status. Tries without a reason first; when the server answers that a
  * reason or resolution is needed (422 on "reason"), opens the dialog to ask for it.
  *
- * @param {{url: string, number: string, title?: string, statusId?: string, category?: string, targetCategory: string, targetLabel: string, openSteps?: number, onDone: Function}} change
+ * The caller shows the messages: onDone(message) after a save, onFail(message) when the
+ * server refuses, onCancel() when the user closes the dialog.
+ *
+ * @param {{url: string, number: string, title?: string, statusId?: string, category?: string, targetCategory: string, targetLabel: string, openSteps?: number, onDone: Function, onFail: Function, onCancel?: Function}} change
  */
 export async function changeStatus(change) {
     const dialog = document.getElementById('status-dialog');
@@ -24,16 +26,14 @@ export async function changeStatus(change) {
     const result = await submitForm(form);
 
     if (result.ok) {
-        toast(result.data.message);
-        change.onDone();
+        change.onDone(result.data.message);
         return;
     }
 
     const errors = result.data.errors ?? {};
 
     if (result.status !== 422 || !errors.reason) {
-        toast(result.status === 403 ? 'Anda tidak punya akses untuk mengubah status tiket ini.' : (Object.values(errors)[0]?.[0] ?? 'Status tidak bisa diubah.'));
-        change.onCancel?.();
+        change.onFail(result.status === 403 ? 'Anda tidak punya akses untuk mengubah status tiket ini.' : (Object.values(errors)[0]?.[0] ?? 'Status tidak bisa diubah.'));
         return;
     }
 
@@ -86,8 +86,7 @@ export function initStatusDialog() {
             dialog._saved = true;
             const change = dialog._change;
             dialog.close();
-            toast(result.data.message);
-            change?.onDone();
+            change?.onDone(result.data.message);
         } else {
             dialog.querySelector('[data-sd-error]').textContent = Object.values(result.data.errors ?? {})[0]?.[0] ?? 'Status tidak bisa diubah.';
         }

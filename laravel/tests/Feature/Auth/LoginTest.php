@@ -38,19 +38,6 @@ test('inactive users cannot log in', function () {
     $this->assertGuest();
 });
 
-test('login is rate limited after five failed attempts', function () {
-    User::factory()->create(['username' => 'rizky', 'password' => 'secret12345']);
-
-    foreach (range(1, 5) as $attempt) {
-        $this->post(route('login.store'), ['login' => 'rizky', 'password' => 'wrong']);
-    }
-
-    $this->post(route('login.store'), ['login' => 'rizky', 'password' => 'secret12345'])
-        ->assertTooManyRequests();
-
-    $this->assertGuest();
-});
-
 test('guests are sent to the login page', function (string $path) {
     $this->get($path)->assertRedirect(route('login'));
 })->with(['/dashboard', '/board', '/tickets', '/admin/sla']);
@@ -69,5 +56,21 @@ test('users can log out', function () {
         ->post(route('logout'))
         ->assertRedirect(route('login'));
 
+    $this->assertGuest();
+});
+
+test('login is rate limited after five failed attempts, with the message on the form', function () {
+    User::factory()->create(['username' => 'rizky', 'password' => 'secret12345']);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->from(route('login'))->post(route('login.store'), ['login' => 'rizky', 'password' => 'nope']);
+    }
+
+    $this->from(route('login'))->post(route('login.store'), ['login' => 'rizky', 'password' => 'secret12345'])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('login')
+        ->assertSessionHasInput('login', 'rizky');
+
+    expect(session('errors')->first('login'))->toStartWith('Terlalu banyak percobaan. Coba lagi dalam ');
     $this->assertGuest();
 });

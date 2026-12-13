@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Sedang dalam pemeliharaan')
+@section('code', '503')
+@section('heading', 'Sedang dalam pemeliharaan')
+@section('message', 'Aplikasi sedang dalam pemeliharaan. Coba lagi beberapa saat lagi.')

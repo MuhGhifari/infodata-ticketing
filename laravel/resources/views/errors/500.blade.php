@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Terjadi kesalahan')
+@section('code', '500')
+@section('heading', 'Terjadi kesalahan')
+@section('message', 'Sistem sedang mengalami gangguan. Coba lagi beberapa saat lagi, atau hubungi Admin jika masalah berlanjut.')

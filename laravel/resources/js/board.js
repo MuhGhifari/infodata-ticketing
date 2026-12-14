@@ -5,18 +5,25 @@ import { toast, toastAfterReload } from './toast';
 export function initBoard() {
     const board = document.querySelector('[data-board]');
     if (!board) return;
+    // `dragged` is cleared on drop; `active` lives until dragend so the faded style is always removed.
     let dragged = null;
+    let active = null;
 
     board.addEventListener('dragstart', (e) => {
         const card = e.target.closest('.tcard');
         if (!card) return;
         dragged = card;
+        active = card;
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', card.dataset.ticket);
-        requestAnimationFrame(() => card.classList.add('dragging'));
+        requestAnimationFrame(() => {
+            if (active === card) card.classList.add('dragging');
+        });
     });
     board.addEventListener('dragend', () => {
-        dragged?.classList.remove('dragging');
+        active = null;
+        dragged = null;
+        board.querySelectorAll('.tcard.dragging').forEach((c) => c.classList.remove('dragging'));
         board.querySelectorAll('.col.over').forEach((c) => c.classList.remove('over'));
     });
     board.addEventListener('dragover', (e) => {

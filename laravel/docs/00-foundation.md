@@ -78,13 +78,16 @@ Index `(team_id, archived_at, position)`.
 ### step_templates
 `ticket_type (enum TicketType), position, text`. Index `(ticket_type, position)`.
 
+### ticket_code_settings
+Single row with the Admin's ticket code format (Admin → Kode tiket): `pattern` (default `{JENIS}-{NO}`), `digits` (default 6), `type_prefixes` (json, `{"INC":"INC",…}`), `updated_by_id`. Read through `TicketCodeSetting::current()`, which creates the default row if missing. The format rules live in `App\Support\TicketCode\TicketCodeFormat` (parts `{JENIS}` `{TIM}` `{YYYY}` `{YY}` `{MM}` `{DD}` `{NO}`; see PLAN.md "Ticket code format").
+
 ### ticket_counters
-`ticket_type (primary), next_number`. Incremented with `lockForUpdate()` inside the ticket-creation transaction so numbers never repeat.
+`scope_key (unique), last_number`. The scope key is the code with every part filled in except `{NO}` (e.g. `INC-2026-{NO}`), so numbering restarts automatically when the year (or team, or type code) in the pattern changes. `App\Actions\GenerateTicketNumber` locks the row with `lockForUpdate()` inside the ticket-creation transaction, and skips any number already used, so numbers never repeat.
 
 ### tickets
 | Column | Type | Notes |
 |---|---|---|
-| number | string, unique | `INC-000123` |
+| number | string(150), unique | from the ticket code format, e.g. `INC-000123`; never changes after creation |
 | type | string (enum `TicketType`) | |
 | title | string(200) | |
 | description | text | shown escaped, line breaks kept |
@@ -118,7 +121,7 @@ Indexes: `(team_id, status_id)`, `(assignee_id, resolved_at)`, `(resolved_at, sl
 | `Ticket` | `team()`, `status()`, `assignee()`, `reporter()`, `steps()`, `events()` (latest first) | casts for enums and dates; scopes `open()`, `closed()`, `filter(TicketFilters)`; accessors `sla` (returns `SlaSnapshot`), `progress` (done/total) |
 | `TicketStep` | `ticket()`, `doneBy()` | `done_at` datetime |
 | `TicketEvent` | `ticket()`, `actor()` | `kind` enum, `payload` array; `const UPDATED_AT = null` |
-| `SlaPolicy`, `Holiday`, `StepTemplate`, `TicketCounter` | — | small lookup models |
+| `SlaPolicy`, `Holiday`, `StepTemplate`, `TicketCounter`, `TicketCodeSetting` | — | small lookup models; `TicketCodeSetting::current()->format()` returns a `TicketCodeFormat` |
 
 All list pages eager-load `team`, `status`, `assignee` and step counts (`withCount`) to avoid N+1 queries. Database access stays out of Blade views.
 

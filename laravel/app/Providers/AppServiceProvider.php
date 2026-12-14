@@ -54,7 +54,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('admin', fn (User $user): bool => $user->isAdmin());
 
         RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(5)
-            ->by(Str::lower((string) $request->input('login')).'|'.$request->ip()));
+            ->by(Str::lower((string) $request->input('login')).'|'.$request->ip())
+            ->response(fn (Request $request, array $headers) => back()
+                ->withInput($request->only('login', 'remember'))
+                ->withErrors(['login' => 'Terlalu banyak percobaan. Coba lagi dalam '.($headers['Retry-After'] ?? 60).' detik.'])));
 
         View::composer('partials.sidebar', SidebarComposer::class);
     }

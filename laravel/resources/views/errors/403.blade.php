@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Akses ditolak')
+@section('code', '403')
+@section('heading', 'Akses ditolak')
+@section('message', 'Anda tidak punya akses ke halaman atau tindakan ini. Hubungi Admin jika Anda memerlukan akses.')

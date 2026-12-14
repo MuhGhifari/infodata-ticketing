@@ -310,6 +310,7 @@ select.input{appearance:none;padding-right:30px;cursor:pointer;background-image:
 .addstep{display:flex;gap:8px;padding:8px 8px 8px 12px;border-top:1px solid var(--line-2);background:#FCFBFB}
 .addstep .input{height:32px}
 .ev-step .evi{background:var(--ok-bg);border-color:#C9EBD3;color:var(--ok)}
+[hidden]{display:none!important}
 .warnbox{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);color:#7C3E06;border-radius:10px;padding:10px 12px;font-size:13px}
 .warnbox svg{flex:none;margin-top:2px}
 .warnbox label{display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600;cursor:pointer}
@@ -426,6 +427,7 @@ select.input{appearance:none;padding-right:30px;cursor:pointer;background-image:
 #toast-root{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center}
 .toast{background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;display:flex;gap:9px;align-items:center;font-weight:600;font-size:13px;box-shadow:var(--shadow-lg);animation:pop2 .2s ease;transition:opacity .3s,transform .3s}
 .toast svg{color:#6EE7A0}
+.toast.error svg{color:#FCA5A5}
 .toast.out{opacity:0;transform:translateY(8px)}
 @keyframes pop2{from{opacity:0;transform:translateY(8px)}}
 
@@ -515,3 +517,8 @@ select.input{appearance:none;padding-right:30px;cursor:pointer;background-image:
 @media (max-width:520px){ .kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px} .kpi .v{font-size:26px} .kpi{padding:14px} }
 .scrim{display:none}
 @media (max-width:900px){.scrim.on{display:block;position:fixed;inset:0;background:rgba(35,25,23,.35);z-index:45}}
+
+/* Error pages (403, 404, 419, 429, 500) */
+.err-code{font-size:44px;font-weight:800;line-height:1;color:var(--bad);margin:0 0 6px}
+.err-actions{display:flex;gap:8px;margin-top:20px}
+.err-actions .btn{flex:1;justify-content:center}

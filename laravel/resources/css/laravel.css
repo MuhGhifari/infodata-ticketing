@@ -1,0 +1,76 @@
+/* Additions for the server-rendered app (links instead of buttons, forms, dialogs). */
+a.kpi,a.wl-row,.tbl th a,.tabs a,.tpick a.chip,.seg2 a{text-decoration:none;color:inherit}
+.seg2 a{width:36px;height:34px;display:grid;place-items:center;color:var(--muted)}
+.seg2 a+a{border-left:1px solid var(--line)}
+.seg2 a.on{background:var(--line-2);color:var(--ink)}
+.tbl th a{display:inline-flex;align-items:center}
+.tbl .tlink{text-decoration:none;color:inherit}
+.tcard .num{text-decoration:none}
+.tabs a{flex:none;padding:10px 14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--ink);border-bottom-color:var(--brand)}
+tr[data-href]{cursor:pointer}
+.chip a{display:grid;color:inherit}
+.me form{margin:0}
+.me .iconbtn{margin-left:0}
+.me>div:nth-child(2){flex:1}
+
+/* sidebar "Papan Tim" is a <details> */
+.nav-boards summary{list-style:none;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--ink-2);font-weight:500;cursor:pointer;margin-top:8px}
+.nav-boards summary::-webkit-details-marker{display:none}
+.nav-boards summary:hover{background:var(--line-2)}
+.nav-boards summary.has-active{color:var(--ink);font-weight:700}
+.nav-boards[open] .chev{transform:rotate(180deg)}
+
+/* ticket detail: full page and drawer */
+#view>.detail{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);max-width:780px}
+.drawer .detail{display:flex;flex-direction:column;min-height:0;flex:1}
+.field form{margin:0}
+.field select.input{width:100%}
+.step form{margin:0;display:contents}
+.step .step-name{flex:1;min-width:0;display:flex}
+li>form.addstep{margin:0}
+.create-form{max-width:680px}
+#modal-root .create-form{max-width:none;border:0;box-shadow:none}
+
+/* <dialog> modal */
+dialog.modal{border:0;padding:0;margin:0;color:var(--ink)}
+dialog.modal::backdrop{background:rgba(35,25,23,.38)}
+dialog.modal:not([open]){display:none}
+
+/* admin */
+.code-f{display:flex;flex-direction:column;gap:14px}
+.code-f .tok{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}
+.code-f code,.cd-tbl code,.rules code,.hint code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.code-f .pfx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-weight:500}
+.code-f .pfx label{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.cd-tbl{min-width:0}.cd-tbl td{padding:8px 0}.cd-tbl code{font-size:13.5px;font-weight:600}
+.cd-tbl tbody tr{cursor:default}
+.hol-add{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.hol-add .input{flex:1;min-width:140px}
+.hol form{margin:0}
+.del-st{display:flex;align-items:center;gap:8px}
+.del-st input[type=checkbox]{width:16px;height:16px;accent-color:var(--bad)}
+.del-st select{min-width:220px}
+tr.deleting td{opacity:.55}
+tr.deleting td:last-child{opacity:1}
+.team-c.inactive{opacity:.7}
+.team-c .manage{margin-top:10px}
+.team-c .manage summary,.row-edit summary{list-style:none}
+.team-c .manage summary::-webkit-details-marker,.row-edit summary::-webkit-details-marker,.add-team summary::-webkit-details-marker,.add-user summary::-webkit-details-marker{display:none}
+.manage-f{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.member-list{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:500}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
+.mrow label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.add-team{border-style:dashed;color:var(--muted);min-height:170px}
+.add-team summary{list-style:none;display:grid;place-items:center;gap:4px;cursor:pointer;font-weight:600;min-height:130px}
+.add-team[open] summary{min-height:0;place-items:start;display:flex}
+.add-user summary{list-style:none;border-bottom:0}
+.row-edit{position:relative}
+.row-edit .row-panel{position:absolute;right:0;top:36px;width:380px;z-index:20;padding:14px;box-shadow:var(--shadow-lg)}
+.temp-pw{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;padding:2px 6px;border-radius:5px;font-weight:700}
+@media (max-width:900px){.row-edit .row-panel{position:fixed;left:12px;right:12px;top:80px;width:auto}}
+
+/* links styled as buttons */
+a.btn{text-decoration:none}
+.me>div:nth-child(2){min-width:0}.me .n,.me .r{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

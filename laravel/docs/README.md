@@ -2,7 +2,7 @@
 
 This folder is the implementation plan for turning the HTML mockup (`../index.html` on `main`, live at https://muhghifari.github.io/infodata-ticketing/) into a working Laravel application in this `laravel/` folder.
 
-**Status:** plan only, no application code written yet. · **Date:** 2026-11-05
+**Status:** steps 0–5 built (all pages, login, controllers, 123 Pest tests). · **Date:** 2026-12-06
 
 The product requirements stay in [`../../PLAN.md`](../../PLAN.md). These docs describe *how* to build them in Laravel.
 

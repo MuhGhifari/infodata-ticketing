@@ -1,9 +1,25 @@
-@import 'tailwindcss';
+/*
+ * Tailwind without its preflight reset: the mockup's own CSS (ticketing.css) already
+ * sets every base style, and the reset would change headings and lists.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-brand: #E40114;
+    --color-brand-700: #B5000F;
+    --color-brand-50: #FFF1F2;
+    --color-ink: #231917;
+    --color-ink-2: #4E4442;
+    --color-muted: #857B79;
+    --color-line: #ECE6E5;
+    --color-bg: #F8F6F5;
 }
+
+@import './ticketing.css' layer(components);
+@import './laravel.css' layer(components);
